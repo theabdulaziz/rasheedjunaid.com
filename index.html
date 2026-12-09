@@ -370,16 +370,8 @@ footer{border-top:1px solid var(--rule);padding-block:32px 48px;display:flex;jus
   <section id="archive">
     <div class="sec-head"><span class="eyebrow">Columns · کالم</span><h2>Archive of published columns</h2></div>
     <div class="stats" id="stats"></div>
-    <div class="years" id="years" role="group" aria-label="Filter by year"></div>
-    <p class="hint">The archive below lists the columns available online since 2015. Select a year to filter; 2026 columns from Gawah Weekly open here on this site, earlier ones open in full on HamariWeb.</p>
-    <div class="controls">
-      <div class="search"><label for="q" class="eyebrow" style="position:absolute;left:-9999px">Search titles</label>
-        <input id="q" type="search" placeholder="عنوان تلاش کریں… (مثلاً: فلسطین، سعودی عرب، عمران خان)" autocomplete="off"></div>
-      <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
-    </div>
-    <div class="count"><span id="count"></span><button id="reset" type="button" hidden>Clear filters</button></div>
     <ol class="list" id="list"></ol>
-    <div class="more"><button class="btn" id="more" type="button">Show more columns</button></div>
+    <div class="more"><a class="btn" href="columns/" style="text-decoration:none">Show more columns →</a></div>
   </section>
 
   <section id="interviews">
@@ -494,42 +486,17 @@ $("#stats").innerHTML=[
   ["10+","subject areas"]
 ].map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
 
-// year bars
-const per={};items.forEach(i=>per[i.y]=(per[i.y]||0)+1);const max=Math.max(...Object.values(per));
-$("#years").innerHTML=yrs.map(y=>`<button class="yr" type="button" data-y="${y}" aria-pressed="false" aria-label="${per[y]} columns in ${y}"><span class="bar" style="height:${Math.max(6,Math.round(per[y]/max*80))}px"><i>${per[y]}</i></span>${y}</button>`).join("");
-$("#years").addEventListener("click",e=>{const b=e.target.closest(".yr");if(!b)return;const y=+b.dataset.y;state.year=state.year===y?null:y;state.shown=12;render()});
-
-// chips
-const catCount={};items.forEach(i=>catCount[i.c]=(catCount[i.c]||0)+1);
-const chipKeys=Object.keys(catCount).sort((a,b)=>catCount[b]-catCount[a]).filter(k=>catCount[k]>=10);
-$("#chips").innerHTML=`<button class="chip" type="button" data-c="" aria-pressed="true">All topics</button>`+chipKeys.map(k=>`<button class="chip" type="button" data-c="${k}" aria-pressed="false">${CATS[k]}</button>`).join("");
-$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;state.cat=b.dataset.c||null;state.shown=12;render()});
-
-$("#q").addEventListener("input",e=>{state.q=e.target.value.trim();state.shown=12;render()});
-$("#more").addEventListener("click",()=>{state.shown+=60;render()});
-$("#reset").addEventListener("click",()=>{state.year=null;state.cat=null;state.q="";$("#q").value="";state.shown=12;render()});
-
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm=s=>s.replace(/[ً-ٰٟ]/g,"").replace(/ﷲ/g,"اللہ").replace(/اﷲ/g,"اللہ");
 function render(){
-  const q=norm(state.q);
-  const minor=k=>!chipKeys.includes(k);
-  const f=items.filter(i=>(!state.year||i.y===state.year)&&(!state.cat||i.c===state.cat||(state.cat==="O"&&minor(i.c)))&&(!q||norm(i.t).includes(q)));
-  document.querySelectorAll(".yr").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.y===state.year)));
-  document.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.c||null)===state.cat)));
-  const parts=[];if(state.year)parts.push(state.year);if(state.cat)parts.push(CATS[state.cat]);if(state.q)parts.push("“"+state.q+"”");
-  $("#count").textContent=`${f.length} of ${items.length} columns`+(parts.length?" · "+parts.join(" · "):"");
-  $("#reset").hidden=!parts.length;
   let html="",last=null;
-  f.slice(0,state.shown).forEach(i=>{
+  items.slice(0,3).forEach(i=>{
     if(i.y!==last){html+=`<li class="ygroup">${i.y}</li>`;last=i.y}
     const local=typeof i.id==="string";const url=local?i.id:"https://hamariweb.com/articles/"+i.id;const tgt=local?"":` target="_blank" rel="noopener"`;
     const mins=i.w>50?Math.max(1,Math.round(i.w/200))+" min read":"";
     html+=`<li class="item"><div class="meta"><span>${i.date}</span><span class="cat">${CATS[i.c]}</span>${mins?`<span>${mins}</span>`:""}</div>
       <div><a class="title" lang="ur" href="${url}"${tgt}>${esc(i.t)}</a><span class="go"><a href="${url}"${tgt}>Read full column ${local?"→":"↗"}</a></span></div></li>`;
   });
-  $("#list").innerHTML=html||`<li class="empty">No columns match. Try a shorter search word or clear the filters.</li>`;
-  $("#more").hidden=f.length<=state.shown;
+  $("#list").innerHTML=html;
 }
 document.querySelectorAll("[data-slider]").forEach(sl=>{
   const track=sl.querySelector(".track"),slides=[...track.children],cap=sl.querySelector(".cap"),ctr=sl.querySelector(".ctr"),dots=sl.querySelector(".dots");
